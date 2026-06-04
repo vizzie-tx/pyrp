@@ -1,4 +1,3 @@
-from configparser import ConfigParser
 from queue import Queue
 from typing import Optional
 from . import config
@@ -135,7 +134,7 @@ class Pipeline:
                 validation = phase.validate(track)
                 if not validation.accepted:
                     print(
-                        f"Abort: {phase.stage.capitalize()} validation failed for "
+                        f"Abort: {phase.stage.capitalize()} validation failed for " +
                         f"track {track.number}: {validation.reason}"
                     )
                     for downstream in phases[index + 1 :]:
