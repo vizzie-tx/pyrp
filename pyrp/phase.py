@@ -4,9 +4,9 @@ from typing import Any, Callable, Optional, override
 
 from . import command
 from . import config
-from . import info
 from . import verifierFactory
 from .progress import ProgressEvent
+from .types import DiscInfo, TrackInfo
 from .verifier import VerificationResult
 
 
@@ -25,17 +25,17 @@ class PhaseValidation:
 class TrackPhase:
     stage: str = ""
 
-    def assess(self, track: info.TrackInfo) -> PhaseAssessment:  # pyright: ignore[reportUnusedParameter]
+    def assess(self, track: TrackInfo) -> PhaseAssessment:  # pyright: ignore[reportUnusedParameter]
         return PhaseAssessment()
 
     def run(
         self,
-        track: info.TrackInfo,  # pyright: ignore[reportUnusedParameter]
+        track: TrackInfo,  # pyright: ignore[reportUnusedParameter]
         emit_progress: Optional[Callable[[ProgressEvent], None]] = None,  # pyright: ignore[reportUnusedParameter]
     ) -> command.CommandResult:
         raise NotImplementedError("Subclasses must implement run")
 
-    def validate(self, track: info.TrackInfo) -> PhaseValidation:  # pyright: ignore[reportUnusedParameter]
+    def validate(self, track: TrackInfo) -> PhaseValidation:  # pyright: ignore[reportUnusedParameter]
         return PhaseValidation()
 
 
@@ -67,7 +67,7 @@ class RipPhase(BackendPhase):
     def __init__(
         self,
         cfg: config.Config,
-        disc_info: info.DiscInfo,
+        disc_info: DiscInfo,
         backend: Any,
         emit_progress: Callable[[ProgressEvent], None],
     ):
@@ -87,7 +87,7 @@ class RipPhase(BackendPhase):
         return str(self._cfg.get(key)).lower() in ("1", "true", "yes", "on")
 
     @override
-    def assess(self, track: info.TrackInfo) -> PhaseAssessment:
+    def assess(self, track: TrackInfo) -> PhaseAssessment:
         wav_path = self.output_path(track)
         if (
             not self._verify_rips
@@ -106,7 +106,7 @@ class RipPhase(BackendPhase):
         return PhaseAssessment(True, result.message or result.status)
 
     @override
-    def validate(self, track: info.TrackInfo) -> PhaseValidation:
+    def validate(self, track: TrackInfo) -> PhaseValidation:
         if not self._verify_rips or self._verifier is None:
             return PhaseValidation()
         if track.number in self._reused_verified_tracks:
@@ -122,10 +122,10 @@ class RipPhase(BackendPhase):
             reason=result.message or result.status,
         )
 
-    def output_path(self, track: info.TrackInfo) -> Optional[str]:
+    def output_path(self, track: TrackInfo) -> Optional[str]:
         return self.backend.output_path(track.number)
 
-    def _verify_wav(self, wav_path: str, track: info.TrackInfo) -> VerificationResult:
+    def _verify_wav(self, wav_path: str, track: TrackInfo) -> VerificationResult:
         self._emit_progress(
             ProgressEvent(
                 "task_started",

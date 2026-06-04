@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 from pyrp.config import Config
-from pyrp.info import DiscInfo, TrackInfo
+from pyrp.types import DiscInfo, TrackInfo
 from pyrp.verifierFactory import verifierFactory
 from pyrp.verifiers.arver import ARverVerifier, parse_arver_output
 

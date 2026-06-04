@@ -7,22 +7,31 @@ import re
 import subprocess
 import unicodedata
 from collections import deque
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from time import monotonic
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
+from typing import Optional, TextIO, cast
 
 from . import config
 from .progress import ProgressEvent
+from .types import DiscInfo, TrackInfo
 
-# Type for a list of possible command line arguments
-type CmdArgs = Sequence[Tuple[Optional[str], Optional[str], Union[Sequence[str], str]]]
+type CommandArgTemplates = str | Sequence[str]
+type CommandArg = tuple[Optional[str], Optional[str], CommandArgTemplates]
+
+# Type for a list of possible command line arguments.
+type CmdArgs = Sequence[CommandArg]
+
+type MetadataValue = str | int | bool | None
+type TrackMetadata = Mapping[str, MetadataValue]
+type DiscMetadata = Mapping[str, MetadataValue | Sequence[TrackMetadata]]
 
 
 @dataclass(frozen=True)
 class CommandResult:
     success: bool
     returncode: Optional[int] = None
-    diagnostics: Tuple[str, ...] = ()
+    diagnostics: tuple[str, ...] = ()
     message: str = ""
 
 
@@ -43,27 +52,27 @@ class Command:
     return a list of arguments for execve() to execute the command
     """
 
-    def __init__(self, cfg: config.Config, info) -> None:
+    def __init__(self, cfg: config.Config, info: DiscInfo | DiscMetadata | None) -> None:
         self._type: Optional[str] = None
         self._cfg: config.Config = cfg
-        self._info: Any = info
+        self._info: DiscInfo | DiscMetadata | None = info
         self._command: Optional[str] = None
         self._arglist: Optional[CmdArgs] = None
 
-    def before_execute(self, track: Optional[int] = None) -> None:
+    def before_execute(self, _track: Optional[int] = None) -> None:
         pass
 
     def after_execute(
         self,
-        track: Optional[int],
+        _track: Optional[int],
         result: CommandResult,
     ) -> CommandResult:
         return result
 
-    def process_output_line(self, track: int, line: str) -> Optional[str]:
+    def process_output_line(self, _track: int, _line: str) -> Optional[str]:
         return None
 
-    def output_path(self, track: Optional[int] = None) -> Optional[str]:
+    def output_path(self, _track: Optional[int] = None) -> Optional[str]:
         return None
 
     def _prepare_output_dir(self, track: Optional[int]) -> None:
@@ -157,9 +166,10 @@ class Command:
             )
             assert process.stdout is not None
             pending = ""
-            with process.stdout:
+            stdout = cast(TextIO, process.stdout)
+            with stdout:
                 while True:
-                    char = process.stdout.read(1)
+                    char = stdout.read(1)
                     if char == "":
                         break
                     if verbose:
@@ -253,72 +263,129 @@ class Command:
 
         return filename
 
+    def _metadata_value(self, name: str, default: MetadataValue = "") -> MetadataValue:
+        info = self._info
+        if isinstance(info, Mapping):
+            value = cast(Mapping[str, object], info).get(name, default)
+            if isinstance(value, (str, int, bool)) or value is None:
+                return value
+            return default
+
+        value = getattr(info, name, default)
+        if isinstance(value, (str, int, bool)) or value is None:
+            return value
+        return default
+
+    def _metadata_text(self, name: str) -> str:
+        value = self._metadata_value(name)
+        return "" if value is None else str(value)
+
+    def _info_tracks(self) -> Sequence[TrackInfo | TrackMetadata]:
+        info = self._info
+        if isinstance(info, Mapping):
+            tracks = cast(Mapping[str, object], info).get("tracks")
+        else:
+            tracks = getattr(info, "tracks", None)
+
+        if isinstance(tracks, Sequence) and not isinstance(tracks, (str, bytes)):
+            return cast(Sequence[TrackInfo | TrackMetadata], tracks)
+        return ()
+
+    def _track_value(
+        self,
+        track: Optional[int],
+        name: str,
+        default: MetadataValue = "",
+    ) -> MetadataValue:
+        if track is None:
+            return default
+
+        tracks = self._info_tracks()
+        if not 0 < track <= len(tracks):
+            return default
+
+        track_info = tracks[track - 1]
+        if isinstance(track_info, Mapping):
+            value = cast(Mapping[str, object], track_info).get(name, default)
+        else:
+            value = getattr(track_info, name, default)
+
+        if isinstance(value, (str, int, bool)) or value is None:
+            return value
+        return default
+
+    def _track_text(self, track: Optional[int], name: str) -> str:
+        value = self._track_value(track, name)
+        return "" if value is None else str(value)
+
+    def _config_bool(self, name: str) -> bool:
+        return str(self._cfg.get(name)).lower() in ("1", "true", "yes", "on")
+
+    def _render_arg_templates(
+        self,
+        templates: CommandArgTemplates,
+        value: object,
+        track: Optional[int],
+        sanitize: bool = False,
+    ) -> list[str]:
+        if isinstance(templates, str):
+            return [self._substitute_templates(templates.format(value), track, sanitize)]
+
+        rendered: list[str] = []
+        for template in cast(Sequence[object], templates):
+            if not isinstance(template, str):
+                raise TypeError(f"command argument template must be a string: {template!r}")
+            rendered.append(self._substitute_templates(template.format(value), track, sanitize))
+        return rendered
+
+    def _render_literal_templates(
+        self,
+        templates: CommandArgTemplates,
+        track: Optional[int],
+    ) -> list[str]:
+        if isinstance(templates, str):
+            return [self._substitute_templates(templates, track)]
+
+        rendered: list[str] = []
+        for template in cast(Sequence[object], templates):
+            if not isinstance(template, str):
+                raise TypeError(f"command argument template must be a string: {template!r}")
+            rendered.append(self._substitute_templates(template, track))
+        return rendered
+
     def _substitute_templates(
         self,
-        val: Any,
+        val: object,
         track: Optional[int],
         sanitize: bool = False,
     ) -> str:
         if not isinstance(val, str):
             return str(val)
 
-        # Basic substitution mapping
-        # These should come from self._info which is assumed to have these attributes or be a dict
-        info = self._info
-        artist = ""
-        track_artist = ""
-        album = ""
-        year = ""
-        genre = ""
-        genre_id = ""
-        title = ""
-        disc_number = ""
-        total_discs = ""
-        
-        # Handle track number padding
-        pad = self._cfg.get("PadTrackNumbers")
+        artist = self._metadata_text("artist")
+        track_artist = self._track_text(track, "artist")
+        album = self._metadata_text("album")
+        year = self._metadata_text("year")
+        genre = self._metadata_text("genre")
+        genre_id = self._metadata_text("genre_id")
+        title = self._track_text(track, "title")
+        disc_number = self._metadata_text("disc_number")
+        total_discs = self._metadata_text("total_discs")
+
         if track is not None:
-            if str(pad) == "1" or str(pad).lower() == "true":
+            if self._config_bool("PadTrackNumbers"):
                 track_num = f"{track:02d}"
             else:
                 track_num = str(track)
         else:
             track_num = ""
-            
+
         total_tracks = ""
         get_extension = getattr(self, "get_extension", None)
         extension = get_extension() if callable(get_extension) else ""
-
-        if isinstance(info, dict):
-            artist = info.get("artist", "")
-            album = info.get("album", "")
-            year = str(info.get("year", ""))
-            genre = info.get("genre", "")
-            genre_id = str(info.get("genre_id", ""))
-            disc_number = str(info.get("disc_number", ""))
-            total_discs = str(info.get("total_discs", ""))
-            if "tracks" in info:
-                total_tracks = str(len(info["tracks"]))
-            if track is not None and "tracks" in info:
-                tracks = info["tracks"]
-                if 0 < track <= len(tracks):
-                    title = tracks[track - 1].get("title", "")
-                    track_artist = tracks[track - 1].get("artist", "")
-        elif info is not None:
-            artist = getattr(info, "artist", "")
-            album = getattr(info, "album", "")
-            year = str(getattr(info, "year", ""))
-            genre = getattr(info, "genre", "")
-            genre_id = str(getattr(info, "genre_id", ""))
-            disc_number = str(getattr(info, "disc_number", ""))
-            total_discs = str(getattr(info, "total_discs", ""))
-            if hasattr(info, "tracks"):
-                total_tracks = str(len(getattr(info, "tracks")))
-            if track is not None and hasattr(info, "tracks"):
-                tracks = getattr(info, "tracks")
-                if 0 < track <= len(tracks):
-                    title = getattr(tracks[track - 1], "title", "")
-                    track_artist = getattr(tracks[track - 1], "artist", "")
+        tracks = self._info_tracks()
+        if tracks:
+            total_tracks = str(len(tracks))
 
         if sanitize:
             artist = self.sanitize_filename(artist)
@@ -329,7 +396,7 @@ class Command:
 
         subst = {
             "%A": artist,
-	    "%a": track_artist,
+            "%a": track_artist,
             "%d": album,
             "%y": year,
             "%g": genre,
@@ -348,7 +415,7 @@ class Command:
 
         return result
 
-    def _output_path_from_template(self, template: Any, track: Optional[int]) -> str:
+    def _output_path_from_template(self, template: object, track: Optional[int]) -> str:
         path = self._substitute_templates(str(template), track, sanitize=True)
         path = os.path.expanduser(os.path.expandvars(path))
         if os.path.isabs(path):
@@ -364,7 +431,7 @@ class Command:
         Args:
         track: The current track being operated on, if applicable
         """
-        cmd: List[str] = [self._command] if self._command else []
+        cmd: list[str] = [self._command] if self._command else []
 
         # Fill out the arguments to the command
         # Unnamed arguments are copied directly
@@ -376,42 +443,27 @@ class Command:
         # and the args added to the command line, else it is skipped
         if self._arglist is not None:
             for arg in self._arglist:
-                name, desc, seq = arg
-                val: Any = None
+                name, _desc, seq = arg
+                val: object = None
                 if name is not None:
-                    myvars: Dict[str, Any] = vars(self)
+                    myvars: Mapping[str, object] = vars(self)
                     configvars: config.Config = self._cfg
-                    
+
                     # Try implementation specific first: Encoder.Lame.Bitrate
                     impl_name = self.__class__.__name__.replace(str(self._type), "")
                     impl_qualname: str = f"{self._type}.{impl_name}.{name}"
-                    
+
                     # Then try general type: Encoder.Bitrate
                     qualname: str = f"{self._type}.{name}"
 
                     if name == "Track":
                         val = track
                     elif name == "Tracks":
-                        # Extract total tracks from info
-                        if isinstance(self._info, dict) and "tracks" in self._info:
-                            val = len(self._info["tracks"])
-                        elif hasattr(self._info, "tracks"):
-                            val = len(getattr(self._info, "tracks"))
+                        val = len(self._info_tracks())
                     elif name == "Title" and track is not None:
-                        # Extract title from info
-                        if isinstance(self._info, dict) and "tracks" in self._info:
-                            tracks = self._info["tracks"]
-                            if 0 < track <= len(tracks):
-                                val = tracks[track - 1].get("title", "")
-                        elif hasattr(self._info, "tracks"):
-                            tracks = getattr(self._info, "tracks")
-                            if 0 < track <= len(tracks):
-                                val = getattr(tracks[track - 1], "title", "")
+                        val = self._track_value(track, "title")
                     elif name == "Compilation":
-                        if getattr(self._info, "compilation"):
-                            val="true"
-                        else:
-                            val=None
+                        val = "true" if self._metadata_value("compilation", False) else None
                     elif name in myvars:
                         val = myvars.get(name)
                     elif impl_qualname in configvars:
@@ -420,10 +472,8 @@ class Command:
                         val = configvars.get(qualname)
                     elif name in configvars:
                         val = configvars.get(name)
-                    elif isinstance(self._info, dict) and name.lower() in self._info:
-                        val = self._info.get(name.lower())
-                    elif hasattr(self._info, name.lower()):
-                        val = getattr(self._info, name.lower())
+                    elif self._metadata_value(name.lower(), None) is not None:
+                        val = self._metadata_value(name.lower(), None)
                     else:
                         val = None
 
@@ -434,24 +484,11 @@ class Command:
                         sanitize = name in ("WavTemplate", "EncTemplate")
                         if sanitize:
                             rendered = self._output_path_from_template(val, track)
-                            if isinstance(seq, str):
-                                cmd.append(seq.format(rendered))
-                            else:
-                                cmd.extend(s.format(rendered) for s in seq)
-                        elif isinstance(seq, str):
-                            cmd.append(self._substitute_templates(seq.format(val), track, sanitize))
+                            cmd.extend(self._render_arg_templates(seq, rendered, track))
                         else:
-                            seq = [
-                                self._substitute_templates(s.format(val), track, sanitize)
-                                for s in seq
-                            ]
-                            cmd.extend(seq)
+                            cmd.extend(self._render_arg_templates(seq, val, track, sanitize))
                 else:
-                    if isinstance(seq, str):
-                        cmd.append(self._substitute_templates(seq, track))
-                    else:
-                        seq = [self._substitute_templates(s, track) for s in seq]
-                        cmd.extend(seq)
+                    cmd.extend(self._render_literal_templates(seq, track))
 
         return cmd
 
@@ -472,9 +509,13 @@ if __name__ == "__main__":
 
     cfg.dump()
 
-    c = Command(cfg, [])
-    c._type = "Encoder"
-    c._command = exe
-    c._arglist = args
+    class DemoCommand(Command):
+        def __init__(self, cfg: config.Config) -> None:
+            super().__init__(cfg, None)
+            self._type: Optional[str] = "Encoder"
+            self._command: Optional[str] = exe
+            self._arglist: Optional[CmdArgs] = args
+
+    c = DemoCommand(cfg)
 
     pprint.pp(c.get_cmd(2))

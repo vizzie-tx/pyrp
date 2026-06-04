@@ -5,13 +5,13 @@
 from .. import command
 from .. import ripper
 from .. import config
-from .. import info
+from ..types import DiscInfo
 
 import os
 import re
 from typing import Optional, Tuple, override
 
-_ARGLIST = [
+_ARGLIST: command.CmdArgs = [
     ("Device", "CD-ROM Device", ["-d", "{}"]),
     ("DriveOffset", "CD drive read offset", ["-O", "{}"]),
     (None, None, ["-e", "-E", "-w"]),
@@ -21,7 +21,7 @@ _ARGLIST = [
 
 
 class CdparanoiaRipper(ripper.AbstractRipper):
-    def __init__(self, cfg: config.Config, info: info.DiscInfo):
+    def __init__(self, cfg: config.Config, info: DiscInfo | None):
         super().__init__(cfg, info)
         self._command: Optional[str] = "cdparanoia"
         self._arglist: Optional[command.CmdArgs] = _ARGLIST
@@ -117,4 +117,3 @@ class CdparanoiaRipper(ripper.AbstractRipper):
     @override
     def process_output_line(self, track: int, line: str) -> Optional[str]:
         return self.update_progress(track, line)
-

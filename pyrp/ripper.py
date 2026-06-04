@@ -2,11 +2,11 @@
 # -*- coding: utf-8 -*-
 # ripper.py
 
-from typing import Any, Callable, Optional, override
+from typing import Callable, Optional, override
 
 from . import command
 from . import config
-from .info import DiscInfo, TrackInfo
+from .types import DiscInfo, TrackInfo
 from .progress import ProgressEvent
 from typing import List
 
@@ -17,7 +17,7 @@ class RipperException(BaseException):
 class AbstractRipper(command.Command):
     """ """
 
-    def __init__(self, cfg: config.Config, info: DiscInfo):
+    def __init__(self, cfg: config.Config, info: DiscInfo | None):
         super().__init__(cfg, info)
         self._type: Optional[str] = "Ripper"
 

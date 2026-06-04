@@ -7,7 +7,7 @@ from unittest.mock import Mock, patch
 
 from pyrp.config import Config
 from pyrp.command import CommandResult
-from pyrp.info import DiscInfo, TrackInfo
+from pyrp.types import DiscInfo, TrackInfo
 from pyrp.pipeline import Pipeline
 from pyrp.progress import ProgressEvent, task_id
 from pyrp.verifier import VerificationResult

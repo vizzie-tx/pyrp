@@ -3,9 +3,10 @@ import re
 from ..tagger import AbstractTagger
 from .. import command
 from .. import config
-from typing import Any, Optional, Tuple
+from ..types import DiscInfo
+from typing import Optional, Tuple
 
-_ARGLIST = [
+_ARGLIST: command.CmdArgs = [
     ("EncTemplate", None, "{}"),
     ("Artist", "Artist", ["--artist", "%a"]),
     ("Album", "Album", ["--album", "%d"]),
@@ -20,7 +21,7 @@ _ARGLIST = [
 ]
 
 class AtomicParsleyTagger(AbstractTagger):
-    def __init__(self, cfg: config.Config, info: Any):
+    def __init__(self, cfg: config.Config, info: DiscInfo | None):
         super().__init__(cfg, info)
         self._command: Optional[str] = "AtomicParsley"
         self._arglist: Optional[command.CmdArgs] = _ARGLIST

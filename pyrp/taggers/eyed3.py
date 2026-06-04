@@ -1,10 +1,11 @@
 from ..tagger import AbstractTagger
 from .. import command
 from .. import config
-from typing import Any, Optional
+from ..types import DiscInfo
+from typing import Optional
 
 
-_ARGLIST = [
+_ARGLIST: command.CmdArgs = [
     ("Artist", "Artist", ["--artist", "%a"]),
     ("Album", "Album", ["--album", "%d"]),
     ("Year", "Year", ["--release-year", "%y"]),
@@ -21,7 +22,7 @@ _ARGLIST = [
 
 
 class EyeD3Tagger(AbstractTagger):
-    def __init__(self, cfg: config.Config, info: Any):
+    def __init__(self, cfg: config.Config, info: DiscInfo | None):
         super().__init__(cfg, info)
         self._command: Optional[str] = "eyeD3"
         self._arglist: Optional[command.CmdArgs] = _ARGLIST

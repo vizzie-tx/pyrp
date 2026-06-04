@@ -5,6 +5,7 @@ import types
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
+from typing import cast
 from unittest.mock import Mock
 
 
@@ -23,7 +24,7 @@ musicbrainzngs.search_releases = Mock()
 sys.modules.setdefault("musicbrainzngs", musicbrainzngs)
 
 from pyrp.config import Config
-from pyrp.command import Command
+from pyrp.command import CmdArgs, Command
 from pyrp.encoders.fdkaac import FdkEncoder
 from pyrp.rippers.cdparanoia import CdparanoiaRipper
 from pyrp.taggers.atomicparsley import AtomicParsleyTagger
@@ -105,6 +106,14 @@ class CommandDiagnosticTests(unittest.TestCase):
 
         self.assertTrue(result)
         self.assertEqual(seen, [(3, "10%"), (3, "20%")])
+
+    def test_malformed_command_template_fails_clearly(self):
+        command = Command(self.cfg, None)
+        command._command = "tool"
+        command._arglist = cast(CmdArgs, [(None, None, ["--flag", object()])])
+
+        with self.assertRaisesRegex(TypeError, "command argument template"):
+            command.get_cmd()
 
 
 class CdparanoiaDiagnosticTests(unittest.TestCase):

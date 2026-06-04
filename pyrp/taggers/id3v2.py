@@ -1,9 +1,10 @@
 from ..tagger import AbstractTagger
 from .. import command
 from .. import config
-from typing import Any, Optional
+from ..types import DiscInfo
+from typing import Optional
 
-_ARGLIST = [
+_ARGLIST: command.CmdArgs = [
     ("Artist", "Artist", ["-a", "%a"]),
     ("Album", "Album", ["-A", "%d"]),
     ("Year", "Year", ["-y", "%y"]),
@@ -16,7 +17,7 @@ _ARGLIST = [
 ]
 
 class Id3v2Tagger(AbstractTagger):
-    def __init__(self, cfg: config.Config, info: Any):
+    def __init__(self, cfg: config.Config, info: DiscInfo | None):
         super().__init__(cfg, info)
         self._command: Optional[str] = "id3v2"
         self._arglist: Optional[command.CmdArgs] = _ARGLIST

@@ -1,7 +1,8 @@
 from typing import Optional, override
 
 import musicbrainzngs
-from ..info import AbstractInfo, DiscInfo, TrackInfo
+from ..info import AbstractInfo
+from ..types import DiscInfo, TrackInfo
 from .. import config
 import os
 

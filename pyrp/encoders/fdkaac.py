@@ -5,9 +5,10 @@ import re
 from ..encoder import AbstractEncoder
 from .. import command
 from .. import config
-from typing import Any, Optional, Tuple
+from ..types import DiscInfo
+from typing import Optional, Tuple
 
-_ARGLIST = [
+_ARGLIST: command.CmdArgs = [
     ("Bitrate", "Bitrate", ["-b", "{}"]),
     ("Bandwidth", "Bandwidth", ["-w", "{}"]),
     ("Profile", "Profile", ["-p", "{}"]),
@@ -19,7 +20,7 @@ _ARGLIST = [
 
 
 class FdkEncoder(AbstractEncoder):
-    def __init__(self, cfg: config.Config, info: Any):
+    def __init__(self, cfg: config.Config, info: DiscInfo | None):
         super().__init__(cfg, info)
         self._command: Optional[str] = "fdkaac"
         self._arglist: Optional[command.CmdArgs] = _ARGLIST

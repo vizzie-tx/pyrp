@@ -25,7 +25,7 @@ sys.modules.setdefault("musicbrainzngs", musicbrainzngs)
 from pyrp.command import Command
 from pyrp.config import Config
 from pyrp.encoders.fdkaac import FdkEncoder
-from pyrp.info import DiscInfo, TrackInfo
+from pyrp.types import DiscInfo, TrackInfo
 from pyrp.infos.musicbrainz import MusicBrainzInfo
 from pyrp.pipeline import Pipeline
 from pyrp.taggerFactory import taggerFactory

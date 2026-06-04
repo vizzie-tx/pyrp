@@ -1,7 +1,7 @@
 import random
 from typing import List, Optional, Type
 
-from .info import DiscInfo
+from .types import DiscInfo
 from . import config
 from .encoder import AbstractEncoder
 # Ensure encoders are imported for enumeration

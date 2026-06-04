@@ -6,10 +6,11 @@ from typing import Any, Callable, List, Optional
 from . import command
 from . import config
 from .progress import ProgressEvent
+from .types import DiscInfo
 
 
 class AbstractTagger(command.Command):
-    def __init__(self, cfg: config.Config, info: Any):
+    def __init__(self, cfg: config.Config, info: DiscInfo | None):
         super().__init__(cfg, info)
         self._type: Optional[str] = "Tagger"
         self._extension: str = ""
