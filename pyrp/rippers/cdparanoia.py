@@ -5,10 +5,11 @@
 from .. import command
 from .. import ripper
 from .. import config
+from .. import info
 
 import os
 import re
-from typing import Any, Optional, Tuple
+from typing import Optional, Tuple, override
 
 _ARGLIST = [
     ("Device", "CD-ROM Device", ["-d", "{}"]),
@@ -20,7 +21,7 @@ _ARGLIST = [
 
 
 class CdparanoiaRipper(ripper.AbstractRipper):
-    def __init__(self, cfg: config.Config, info: Any):
+    def __init__(self, cfg: config.Config, info: info.DiscInfo):
         super().__init__(cfg, info)
         self._command: Optional[str] = "cdparanoia"
         self._arglist: Optional[command.CmdArgs] = _ARGLIST
@@ -30,6 +31,7 @@ class CdparanoiaRipper(ripper.AbstractRipper):
         self._rip_end_sector: Optional[int] = None
         self._initial_output_stat: Optional[Tuple[int, int]] = None
 
+    @override
     def before_execute(self, track: Optional[int] = None) -> None:
         self._last_progress = None
         self._last_progress_percent = None
@@ -57,7 +59,7 @@ class CdparanoiaRipper(ripper.AbstractRipper):
         progress = (track, match.group(1)) if match else None
         if progress is None:
             progress = self._file_progress(track)
-        progress = self._monotonic_progress(progress)
+            progress = self._monotonic_progress(progress)
         if progress and progress != self._last_progress:
             self._last_progress = progress
             return f"Rip progress (track {track}): {progress[1]}%"
@@ -88,8 +90,8 @@ class CdparanoiaRipper(ripper.AbstractRipper):
         return (track, f"{percent:.1f}")
 
     def _monotonic_progress(
-        self,
-        progress: Optional[Tuple[int, str]],
+            self,
+            progress: Optional[Tuple[int, str]],
     ) -> Optional[Tuple[int, str]]:
         if progress is None:
             return None
@@ -112,10 +114,7 @@ class CdparanoiaRipper(ripper.AbstractRipper):
         self._last_progress_percent = (track, percent)
         return (track, percent_text)
 
+    @override
     def process_output_line(self, track: int, line: str) -> Optional[str]:
         return self.update_progress(track, line)
 
-    def rip(self, tracks):
-        # In a real implementation, this would loop through tracks and run the command
-        for track in tracks:
-            print(f"Running: {' '.join(self.get_cmd(track))}")

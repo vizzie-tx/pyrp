@@ -2,11 +2,12 @@
 from . import command
 from . import config
 from .progress import ProgressEvent
-from typing import Any, Callable, Optional
+from .info import DiscInfo, TrackInfo
+from typing import Callable, Optional, override
 
 
 class AbstractEncoder(command.Command):
-    def __init__(self, cfg: config.Config, info: Any):
+    def __init__(self, cfg: config.Config, info: DiscInfo):
         super().__init__(cfg, info)
         self._type: Optional[str] = "Encoder"
         self._extension: str = ""
@@ -17,12 +18,13 @@ class AbstractEncoder(command.Command):
     def get_extension(self) -> str:
         return self._extension
 
+    @override
     def output_path(self, track: Optional[int] = None) -> Optional[str]:
         return self._output_path_from_template(self._cfg.get("EncTemplate"), track)
 
     def run_track(
         self,
-        track,
+        track: TrackInfo,
         emit_progress: Optional[Callable[[ProgressEvent], None]] = None,
     ) -> command.CommandResult:
         return self.execute(

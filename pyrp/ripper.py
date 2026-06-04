@@ -2,24 +2,22 @@
 # -*- coding: utf-8 -*-
 # ripper.py
 
-import threading
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Optional, override
 
 from . import command
 from . import config
+from .info import DiscInfo, TrackInfo
 from .progress import ProgressEvent
 from typing import List
 
 
 class RipperException(BaseException):
-    def __init__(self):
-        pass
-
+    pass
 
 class AbstractRipper(command.Command):
     """ """
 
-    def __init__(self, cfg: config.Config, info: Any):
+    def __init__(self, cfg: config.Config, info: DiscInfo):
         super().__init__(cfg, info)
         self._type: Optional[str] = "Ripper"
 
@@ -30,9 +28,6 @@ class AbstractRipper(command.Command):
 
     def get_complete(self):
         return self._completed
-
-    def set_complete(self, complete: list):
-        self._completed = complete
 
     def get_progress(self):
         return self._progress
@@ -46,12 +41,13 @@ class AbstractRipper(command.Command):
     def _start(self):
         pass
 
+    @override
     def output_path(self, track: Optional[int] = None) -> Optional[str]:
         return self._output_path_from_template(self._cfg.get("WavTemplate"), track)
 
     def run_track(
         self,
-        track,
+        track: TrackInfo,
         emit_progress: Optional[Callable[[ProgressEvent], None]] = None,
     ) -> command.CommandResult:
         return self.execute(
@@ -60,9 +56,5 @@ class AbstractRipper(command.Command):
             label=track.title,
             emit_progress=emit_progress,
         )
-
-    def rip(self, tracks):
-        pass
-
 
 # end ripper.py

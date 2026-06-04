@@ -67,7 +67,7 @@ class AbstractInfo:
         self._cfg: config.Config = cfg
 
     def read_toc(self) -> Optional[str]:
-        device = self._cfg.get("Device") if "Device" in self._cfg else "/dev/cdrom"
+        device: str = str(self._cfg.get("Device")) if "Device" in self._cfg else "/dev/cdrom"
         if discid is None:
             print("Warning: Could not read CD TOC because python-discid is not installed.")
             return None

@@ -1,8 +1,8 @@
 import random
-from typing import Any, List, Optional, Type
+from typing import List, Optional, Type
 from . import config
 from .info import AbstractInfo
-from . import infos  # Ensure modules are loaded
+from . import infos  # Ensure modules are loaded  # pyright: ignore[reportUnusedImport]  # noqa: F401
 
 
 def infoFactory(cfg: config.Config) -> Optional[AbstractInfo]:

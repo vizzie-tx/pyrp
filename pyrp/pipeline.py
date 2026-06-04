@@ -4,6 +4,7 @@ from . import config
 from . import infoFactory
 from . import ripperFactory
 from . import encoderFactory
+from . import info
 from . import taggerFactory
 from .phase import EncodePhase, RipPhase, TagPhase
 from .progress import (
@@ -51,7 +52,7 @@ class Pipeline:
             print("Error: No Info module found.")
             return
 
-        disc_info = info_mod.get_info()
+        disc_info: info.DiscInfo = info_mod.get_info()
         print(f"Disc Info: {disc_info.artist} - {disc_info.album}")
         self._emit_progress(
             ProgressEvent(

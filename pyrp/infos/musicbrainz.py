@@ -1,3 +1,5 @@
+from typing import Optional, override
+
 import musicbrainzngs
 from ..info import AbstractInfo, DiscInfo, TrackInfo
 from .. import config
@@ -11,11 +13,12 @@ class MusicBrainzInfo(AbstractInfo):
         if "MusicBrainz.Server" in cfg:
             musicbrainzngs.set_hostname(cfg.get("MusicBrainz.Server"))
 
+    @override
     def get_info(self) -> DiscInfo:
         # 1. Manual Release ID Override
         release_id = self._cfg.get("MusicBrainz.ReleaseID") if "MusicBrainz.ReleaseID" in self._cfg else None
         if release_id:
-            return self._get_release_by_id(str(release_id), disc_number=self._configured_disc_number())
+            return self._get_release_by_id(str(release_id), disc_number=self._configured_disc_number() or 0)
 
         # 2. Manual DiscID Override
         disc_id = self._cfg.get("MusicBrainz.DiscID") if "MusicBrainz.DiscID" in self._cfg else None
@@ -44,7 +47,7 @@ class MusicBrainzInfo(AbstractInfo):
             return None
         return int(self._cfg.get("MusicBrainz.DiscNumber"))
 
-    def _get_release_by_id(self, release_id: str, disc_id: str = None, disc_number: int = None) -> DiscInfo:
+    def _get_release_by_id(self, release_id: str, disc_id: Optional[str] = None, disc_number: Optional[int] = None) -> DiscInfo:
         result = musicbrainzngs.get_release_by_id(
             release_id,
             includes=["recordings", "artists", "release-groups", "discids"],

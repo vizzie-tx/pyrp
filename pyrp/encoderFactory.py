@@ -1,11 +1,14 @@
 import random
-from typing import Any, List, Optional, Type
+from typing import List, Optional, Type
+
+from .info import DiscInfo
 from . import config
 from .encoder import AbstractEncoder
-from . import encoders  # Ensure modules are loaded
+# Ensure encoders are imported for enumeration
+from . import encoders  # pyright: ignore[reportUnusedImport] # noqa: F401
 
 
-def encoderFactory(cfg: config.Config, info: Any, extension: Optional[str] = None) -> Optional[AbstractEncoder]:
+def encoderFactory(cfg: config.Config, info: DiscInfo, extension: Optional[str] = None) -> Optional[AbstractEncoder]:
     # Check config for specific implementation
     target = cfg.get_module_target("Encoder")
     

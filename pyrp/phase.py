@@ -1,9 +1,10 @@
 import os
 from dataclasses import dataclass
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Optional, override
 
 from . import command
 from . import config
+from . import info
 from . import verifierFactory
 from .progress import ProgressEvent
 from .verifier import VerificationResult
@@ -24,25 +25,26 @@ class PhaseValidation:
 class TrackPhase:
     stage: str = ""
 
-    def assess(self, track: Any) -> PhaseAssessment:
+    def assess(self, track: info.TrackInfo) -> PhaseAssessment:  # pyright: ignore[reportUnusedParameter]
         return PhaseAssessment()
 
     def run(
         self,
-        track: Any,
-        emit_progress: Optional[Callable[[ProgressEvent], None]] = None,
+        track: info.TrackInfo,  # pyright: ignore[reportUnusedParameter]
+        emit_progress: Optional[Callable[[ProgressEvent], None]] = None,  # pyright: ignore[reportUnusedParameter]
     ) -> command.CommandResult:
         raise NotImplementedError("Subclasses must implement run")
 
-    def validate(self, track: Any) -> PhaseValidation:
+    def validate(self, track: info.TrackInfo) -> PhaseValidation:  # pyright: ignore[reportUnusedParameter]
         return PhaseValidation()
 
 
 class BackendPhase(TrackPhase):
     def __init__(self, stage: str, backend: Any):
-        self.stage = stage
-        self.backend = backend
+        self.stage: str = stage
+        self.backend: Any = backend
 
+    @override
     def run(
         self,
         track: Any,
@@ -65,17 +67,17 @@ class RipPhase(BackendPhase):
     def __init__(
         self,
         cfg: config.Config,
-        disc_info: Any,
+        disc_info: info.DiscInfo,
         backend: Any,
         emit_progress: Callable[[ProgressEvent], None],
     ):
         super().__init__("rip", backend)
-        self._cfg = cfg
-        self._emit_progress = emit_progress
-        self._verify_rips = self._config_enabled("VerifyRips")
-        self._reuse_verified_wavs = self._config_enabled("ReuseVerifiedWavs")
-        self._require_verified_rips = self._config_enabled("RequireVerifiedRips")
-        self._verifier = None
+        self._cfg: config.Config = cfg
+        self._emit_progress: Callable[[ProgressEvent], None] = emit_progress
+        self._verify_rips: bool = self._config_enabled("VerifyRips")
+        self._reuse_verified_wavs: bool = self._config_enabled("ReuseVerifiedWavs")
+        self._require_verified_rips: bool = self._config_enabled("RequireVerifiedRips")
+        self._verifier: Any = None
         self._reused_verified_tracks: set[int] = set()
 
         if self._verify_rips:
@@ -84,7 +86,8 @@ class RipPhase(BackendPhase):
     def _config_enabled(self, key: str) -> bool:
         return str(self._cfg.get(key)).lower() in ("1", "true", "yes", "on")
 
-    def assess(self, track: Any) -> PhaseAssessment:
+    @override
+    def assess(self, track: info.TrackInfo) -> PhaseAssessment:
         wav_path = self.output_path(track)
         if (
             not self._verify_rips
@@ -102,13 +105,14 @@ class RipPhase(BackendPhase):
 
         return PhaseAssessment(True, result.message or result.status)
 
-    def validate(self, track: Any) -> PhaseValidation:
+    @override
+    def validate(self, track: info.TrackInfo) -> PhaseValidation:
         if not self._verify_rips or self._verifier is None:
             return PhaseValidation()
         if track.number in self._reused_verified_tracks:
             return PhaseValidation()
 
-        wav_path = self.output_path(track)
+        wav_path: str = self.output_path(track) or ""
         result = self._verify_wav(wav_path, track)
         if result.acceptable():
             return PhaseValidation()
@@ -118,10 +122,10 @@ class RipPhase(BackendPhase):
             reason=result.message or result.status,
         )
 
-    def output_path(self, track: Any) -> Optional[str]:
+    def output_path(self, track: info.TrackInfo) -> Optional[str]:
         return self.backend.output_path(track.number)
 
-    def _verify_wav(self, wav_path: str, track: Any) -> VerificationResult:
+    def _verify_wav(self, wav_path: str, track: info.TrackInfo) -> VerificationResult:
         self._emit_progress(
             ProgressEvent(
                 "task_started",

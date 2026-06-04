@@ -39,8 +39,8 @@ class Config:
         for key in DEFAULTS:
             if key == "OutputBaseDirectory":
                 self.config[key] = _default_output_base_directory()
-            else:
-                self.config[key] = DEFAULTS[key]
+            elif (default := DEFAULTS[key]) is not None:
+                self.config[key] = default
 
         try:
             with open(self.configpath, "r") as file:
@@ -52,7 +52,7 @@ class Config:
                         continue
                     key, val = line.split("=", 1)
                     self.config[key.strip()] = val.strip()
-        except FileNotFoundError as e:
+        except FileNotFoundError:
             # No config file found, it's OK, we'll just use defaults
             pass
 
