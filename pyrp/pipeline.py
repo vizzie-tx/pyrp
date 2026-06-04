@@ -1,7 +1,6 @@
 from queue import Queue
-from typing import Callable, Optional
+from typing import Optional
 from . import config
-from . import command
 from . import infoFactory
 from . import ripperFactory
 from . import encoderFactory
@@ -41,30 +40,6 @@ class Pipeline:
                 message=message,
             )
         )
-
-    def _execute(
-        self,
-        cmd: list[str],
-        output_handler: Optional[Callable[[int, str], Optional[str]]] = None,
-        track: int = 0,
-        stage: Optional[str] = None,
-        label: str = "",
-    ) -> bool:
-        class LiteralCommand(command.Command):
-            def __init__(self, cfg: config.Config, literal_cmd: list[str]):
-                super().__init__(cfg, None)
-                self._literal_cmd = literal_cmd
-
-            def get_cmd(self, track: Optional[int] = None):
-                return self._literal_cmd
-
-        return LiteralCommand(self.cfg, cmd).execute(
-            track=track,
-            stage=stage,
-            label=label,
-            emit_progress=self._emit_progress,
-            output_handler=output_handler,
-        ).success
 
     def run(self):
         print("Starting Pipeline...")
