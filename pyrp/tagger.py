@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+# tagger.py
+
+from typing import Any, Callable, List, Optional
+from . import command
+from . import config
+from .progress import ProgressEvent
+
+
+class AbstractTagger(command.Command):
+    def __init__(self, cfg: config.Config, info: Any):
+        super().__init__(cfg, info)
+        self._type: Optional[str] = "Tagger"
+        self._extensions: List[str] = []
+
+    def is_compatible(self, extension: str) -> bool:
+        return extension.lower() in [e.lower() for e in self._extensions]
+
+    def run_track(
+        self,
+        track,
+        emit_progress: Optional[Callable[[ProgressEvent], None]] = None,
+    ) -> command.CommandResult:
+        return self.execute(
+            track=track.number,
+            stage="tag",
+            label=track.title,
+            emit_progress=emit_progress,
+        )

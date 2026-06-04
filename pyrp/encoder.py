@@ -1,0 +1,33 @@
+# encoder.py
+from . import command
+from . import config
+from .progress import ProgressEvent
+from typing import Any, Callable, Optional
+
+
+class AbstractEncoder(command.Command):
+    def __init__(self, cfg: config.Config, info: Any):
+        super().__init__(cfg, info)
+        self._type: Optional[str] = "Encoder"
+        self._extension: str = ""
+
+    def name(self):
+        return self.__class__.__name__
+
+    def output_path(self, track: Optional[int] = None) -> Optional[str]:
+        return self._output_path_from_template(self._cfg.get("EncTemplate"), track)
+
+    def run_track(
+        self,
+        track,
+        emit_progress: Optional[Callable[[ProgressEvent], None]] = None,
+    ) -> command.CommandResult:
+        return self.execute(
+            track=track.number,
+            stage="encode",
+            label=track.title,
+            emit_progress=emit_progress,
+        )
+
+
+# end encoder.py

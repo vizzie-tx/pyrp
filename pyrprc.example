@@ -1,0 +1,227 @@
+# pyrp example configuration
+#
+# Lines whose first nonblank character is # are comments.
+# Options use Key=Value syntax. Whitespace around keys and values is ignored.
+# Boolean options accept values such as 1/0, true/false, yes/no, and on/off.
+#
+# Command options can be resolved at multiple scopes:
+#   Phase.Implementation.Option=value   most specific
+#   Phase.Option=value                  phase-level
+#   Option=value                        global fallback
+#
+# This example keeps options at phase level when they are shared by multiple
+# implementations or when the phase currently has only one implementation.
+
+
+###############################################################################
+# 1) Phase tool selection
+###############################################################################
+
+# Metadata source. Current implementation: MusicBrainz.
+Info=MusicBrainz
+
+# WAV extraction tool. Current implementation: Cdparanoia.
+Ripper=Cdparanoia
+
+# Audio encoder. Current implementations: Fdk (.m4a) and Lame (.mp3).
+Encoder=Fdk
+# Encoder=Lame
+
+# Tag writer. AtomicParsley supports m4a/mp4/m4b. EyeD3 and Id3v2 support mp3.
+Tagger=AtomicParsley
+# Tagger=EyeD3
+# Tagger=Id3v2
+
+# WAV verifier used by the rip phase when VerifyRips is enabled.
+# Current implementations: LocalChecksum, ARver, Stub.
+Verifier=LocalChecksum
+# Verifier=ARver
+
+
+###############################################################################
+# 2) Global options
+###############################################################################
+
+# Output path templates.
+#
+# OutputBaseDirectory defaults to XDG_MUSIC_PATH, or ${HOME}/Music when
+# XDG_MUSIC_PATH is not set. Relative WavTemplate and EncTemplate values are
+# rooted under this directory. Absolute templates are left as-is.
+# OutputBaseDirectory=/home/example/Music
+#
+# Placeholders:
+#   %A album artist
+#   %a track artist
+#   %d album title
+#   %t track title
+#   %n track number
+#   %N total track count
+#   %D disc number
+#   %M total disc count
+#   %y release year
+#   %g genre
+#   %G genre id
+#   %x encoded file extension
+#
+# Filename components are sanitized for portability when these templates are
+# used to create paths.
+WavTemplate=%A/%d/%n - %t.wav
+EncTemplate=%A/%d/%n - %t.%x
+
+# Pad track numbers in templates. With PadTrackNumbers=1, track 1 becomes 01.
+PadTrackNumbers=1
+
+# Print full command output instead of only progress and diagnostics.
+VerboseCommands=0
+
+# Number of recent command output lines printed after a failed command.
+DiagnosticTailLines=40
+
+# Minimum seconds between status progress updates for command output that emits
+# frequent percentages. Final 100% progress is always allowed through.
+ProgressUpdateInterval=0.5
+
+# Rip verification policy.
+#
+# VerifyRips enables WAV verification inside the rip phase.
+# ReuseVerifiedWavs lets an already-verified WAV skip physical ripping.
+# RequireVerifiedRips blocks encode/tag when verification fails or is unavailable.
+VerifyRips=0
+ReuseVerifiedWavs=1
+RequireVerifiedRips=0
+
+
+###############################################################################
+# 3) Phase-specific options
+###############################################################################
+
+### Info phase: MusicBrainz
+
+# Optional MusicBrainz server hostname.
+# Info.Server=musicbrainz.org is not supported by the current implementation;
+# use the MusicBrainz-specific spelling below.
+# MusicBrainz.Server=musicbrainz.org
+
+# Force a specific MusicBrainz release MBID instead of reading the disc TOC.
+# MusicBrainz.ReleaseID=
+
+# Force a specific MusicBrainz Disc ID instead of reading the disc TOC.
+# MusicBrainz.DiscID=
+
+# Select a disc from a multi-disc release. Required when a MusicBrainz release
+# has multiple media and the disc cannot be inferred from the Disc ID.
+# MusicBrainz.DiscNumber=1
+
+# Search fallback used when no Disc ID can be read and no release/disc override
+# is configured.
+# Artist=Album Artist
+# Album=Album Title
+
+
+### Rip phase: Cdparanoia
+
+# CD device path passed to cdparanoia with -d.
+# Ripper.Device=/dev/cdrom
+
+# Drive read offset passed to cdparanoia with -O. Leave unset if unknown.
+# Ripper.DriveOffset=
+
+
+### Encode phase: shared options
+
+# These templates are global defaults because both encoders consume them.
+# They are repeated here as documentation for the encode phase.
+# WavTemplate=%A/%d/%n - %t.wav
+# EncTemplate=%A/%d/%n - %t.%x
+
+
+### Encode phase: Fdk
+
+# fdkaac bitrate in bits per second, passed with -b.
+# Encoder.Fdk.Bitrate=256000
+
+# fdkaac low-pass bandwidth, passed with -w.
+# Encoder.Fdk.Bandwidth=
+
+# fdkaac AAC profile, passed with -p.
+# Encoder.Fdk.Profile=
+
+# fdkaac bitrate mode, passed with -m.
+# Encoder.Fdk.BitrateMode=
+
+# fdkaac afterburner setting, passed with -a.
+# Encoder.Fdk.Afterburner=
+
+
+### Encode phase: Lame
+
+# LAME bitrate in kbps, passed with -b.
+# Encoder.Lame.KBitrate=256
+
+# Enable LAME high-quality mode, passed as -h when set.
+# Encoder.Lame.HighQuality=1
+
+# LAME VBR quality setting, passed with -V.
+# Encoder.Lame.VBR=2
+
+
+### Tag phase: shared metadata options
+
+# Metadata normally comes from the selected Info phase. Phase-level overrides
+# apply to taggers that consume these fields.
+# Tagger.Artist=
+# Tagger.Album=
+# Tagger.Year=
+# Tagger.Genre=
+# Tagger.Artwork=/path/to/cover.jpg
+
+# Title, Track, Tracks, and Compilation are also tagger command inputs, but are
+# usually derived from track metadata and disc metadata rather than configured.
+
+
+### Tag phase: AtomicParsley
+
+# AtomicParsley has no required implementation-specific options. It supports
+# m4a/mp4/m4b output and consumes the shared Tagger metadata options above.
+
+
+### Tag phase: EyeD3
+
+# EyeD3 has no required implementation-specific options. It supports mp3 output
+# and consumes the shared Tagger metadata options above.
+
+
+### Tag phase: Id3v2
+
+# Id3v2 has no required implementation-specific options. It supports mp3 output
+# and consumes the shared Tagger metadata options above.
+
+
+### Verify phase: shared options
+
+# LocalChecksum has no backend-specific options. It stores a .pyrp-verify.json
+# file next to each verified WAV and compares future WAV PCM data against that
+# cached checksum.
+#
+# ARver verifies WAV files against AccurateRip. It is best used immediately
+# after ripping while the source CD is still available. ARver expects rip
+# offsets to have already been corrected by the ripper; configure
+# Ripper.DriveOffset when your drive offset is known.
+# Pyrp invokes ARver with the complete disc WAV set because ARver compares the
+# supplied audio files against the disc TOC. Partial track sets are skipped until
+# all expected WAV files exist.
+#
+# When Verifier=ARver, Command and Args may be configured at phase level because
+# they are command-verifier options. Args are inserted before the WAV path.
+# Verifier.Command=arver
+# Verifier.Args=
+
+
+### Verify phase: Stub
+
+# StubVerifier is intended for tests and scripted scenarios, so its per-track
+# controls remain implementation-specific.
+# Status examples: verified, recorded, mismatch, unsupported, not_found, error.
+# Verifier.Stub.Track1.Status=verified
+# Verifier.Stub.Track1.Message=forced verification result
+# Verifier.Stub.Track1.Confidence=7
