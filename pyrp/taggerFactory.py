@@ -38,7 +38,7 @@ def taggerFactory(cfg: config.Config, info: Any, extension: Optional[str] = None
                 raise ValueError(
                     f"Tagger {instance.__class__.__name__} does not support .{extension} files"
                 )
-            instance._extension = extension
+            instance.set_extension(extension)
         return instance
         
     return None

@@ -19,7 +19,7 @@ def encoderFactory(cfg: config.Config, info: Any, extension: Optional[str] = Non
     
     # Filter by extension if specified
     if extension:
-        subclasses = [cls for cls in subclasses if cls(cfg, info)._extension.lower() == extension.lower()]
+        subclasses = [cls for cls in subclasses if cls(cfg, info).get_extension().lower() == extension.lower()]
     
     if not subclasses:
         return None

@@ -1,3 +1,4 @@
+from configparser import ConfigParser
 from queue import Queue
 from typing import Optional
 from . import config
@@ -17,14 +18,14 @@ from .progress import (
 
 class Pipeline:
     def __init__(self, cfg: config.Config, renderer: Optional[ProgressRenderer] = None):
-        self.cfg = cfg
+        self.cfg: config.Config  = cfg
         self.progress_events: Queue[ProgressEvent] = Queue()
-        self.progress_tracker = ProgressTracker()
-        self.progress_renderer = renderer or ConsoleProgressRenderer()
+        self.progress_tracker: ProgressTracker = ProgressTracker()
+        self.progress_renderer: ProgressRenderer = renderer or ConsoleProgressRenderer()
 
     def _emit_progress(self, event: ProgressEvent) -> None:
         self.progress_events.put(event)
-        drain_events(self.progress_events, self.progress_tracker, self.progress_renderer)
+        _ = drain_events(self.progress_events, self.progress_tracker, self.progress_renderer)
 
     def _finish_progress(self) -> None:
         if self.progress_tracker.snapshot().running:
@@ -78,18 +79,19 @@ class Pipeline:
             print("Error: No Encoder module found.")
             self._finish_progress()
             return
-        print(f"Using Encoder: {encoder_mod.__class__.__name__} (.{encoder_mod._extension})")
+        encoder_extension = encoder_mod.get_extension()
+        print(f"Using Encoder: {encoder_mod.__class__.__name__} (.{encoder_extension})")
 
         # 4. Tagger Stage
         print("Stage: Tagger")
         try:
-            tagger_mod = taggerFactory.taggerFactory(self.cfg, disc_info, encoder_mod._extension)
+            tagger_mod = taggerFactory.taggerFactory(self.cfg, disc_info, encoder_extension)
         except ValueError as e:
             print(f"Error: {e}")
             self._finish_progress()
             return
         if not tagger_mod:
-            print(f"Error: No compatible Tagger found for .{encoder_mod._extension} files.")
+            print(f"Error: No compatible Tagger found for .{encoder_extension} files.")
             self._finish_progress()
             return
         else:

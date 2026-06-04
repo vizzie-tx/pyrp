@@ -286,7 +286,8 @@ class Command:
             track_num = ""
             
         total_tracks = ""
-        extension = getattr(self, "_extension", "")
+        get_extension = getattr(self, "get_extension", None)
+        extension = get_extension() if callable(get_extension) else ""
 
         if isinstance(info, dict):
             artist = info.get("artist", "")

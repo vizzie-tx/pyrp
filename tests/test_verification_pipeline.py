@@ -17,9 +17,12 @@ class FakePhase:
     def __init__(self, stage, output_path=None, extension=None, calls=None, results=None):
         self.stage = stage
         self._output_path = output_path
-        self._extension = extension
+        self.extension = extension
         self.calls = calls if calls is not None else []
         self.results = results if results is not None else []
+
+    def get_extension(self):
+        return self.extension
 
     def output_path(self, track):
         return str(self._output_path) if self._output_path else None

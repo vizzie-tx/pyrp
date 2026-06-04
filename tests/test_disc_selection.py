@@ -301,7 +301,7 @@ class PipelineTaggerCompatibilityTests(unittest.TestCase):
         with (
             patch("pyrp.pipeline.infoFactory.infoFactory", return_value=Mock(get_info=Mock(return_value=disc_info))),
             patch("pyrp.pipeline.ripperFactory.ripperFactory", return_value=Mock()),
-            patch("pyrp.pipeline.encoderFactory.encoderFactory", return_value=Mock(_extension="m4a")),
+            patch("pyrp.pipeline.encoderFactory.encoderFactory", return_value=Mock(get_extension=Mock(return_value="m4a"))),
             patch(
                 "pyrp.pipeline.taggerFactory.taggerFactory",
                 side_effect=ValueError("Tagger EyeD3Tagger does not support .m4a files"),

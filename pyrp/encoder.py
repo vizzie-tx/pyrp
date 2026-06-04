@@ -14,6 +14,9 @@ class AbstractEncoder(command.Command):
     def name(self):
         return self.__class__.__name__
 
+    def get_extension(self) -> str:
+        return self._extension
+
     def output_path(self, track: Optional[int] = None) -> Optional[str]:
         return self._output_path_from_template(self._cfg.get("EncTemplate"), track)
 
