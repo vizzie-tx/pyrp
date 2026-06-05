@@ -22,7 +22,7 @@ polished command-line application. The current entry point reads configuration
 from `~/.pyrprc` and runs the full pipeline:
 
 ```sh
-python pyrp.py
+uv run pyrp
 ```
 
 The sample configuration in `pyrprc.example` is the best reference for all
@@ -30,10 +30,13 @@ available options.
 
 ## Requirements
 
-Install the Python dependencies:
+Pyrp is packaged with a `src/` layout and uses `pyproject.toml` plus `uv.lock`
+as the primary project configuration. It requires Python 3.12 or newer.
+
+Install the Python and development dependencies:
 
 ```sh
-python -m pip install -r requirements.txt
+uv sync --dev
 ```
 
 You also need the external command-line tools for the backends you enable. For
@@ -164,22 +167,37 @@ ProgressUpdateInterval=0.5
 
 Set `VerboseCommands=1` to stream full backend output.
 
+## Project Layout
+
+- `src/pyrp/`: package source for the pipeline, configuration, command
+  execution, and progress reporting.
+- `src/pyrp/infos/`: metadata backends.
+- `src/pyrp/rippers/`: WAV extraction backends.
+- `src/pyrp/encoders/`: audio encoding backends.
+- `src/pyrp/taggers/`: metadata tagging backends.
+- `src/pyrp/verifiers/`: WAV verification backends.
+- `tests/`: pytest coverage for configuration, metadata selection, diagnostics,
+  progress, and verification behavior.
+- `typings/`: local third-party stubs used by basedpyright.
+
 ## Development
 
 Run tests with:
 
 ```sh
-python -m pytest
+uv run pytest
 ```
 
 Run static type checking with:
 
 ```sh
-basedpyright
+uv run basedpyright
 ```
 
-The current type-checking work is concentrated around the verifier backends and
-third-party command/output boundaries.
+The pytest suite is currently the passing validation target. The basedpyright
+configuration exists, but the full `uv run basedpyright` check is not yet clean;
+current errors are concentrated in test doubles and local third-party stubs,
+with additional warnings around verifier and command/output boundaries.
 
 ## Roadmap
 
