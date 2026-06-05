@@ -21,4 +21,4 @@ class Id3v2Tagger(AbstractTagger):
         super().__init__(cfg, info)
         self._command: Optional[str] = "id3v2"
         self._arglist: Optional[command.CmdArgs] = _ARGLIST
-        self._extensions = ["mp3"]
+        self._extensions: list[str] = ["mp3"]

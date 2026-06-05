@@ -1,7 +1,7 @@
 from collections.abc import Callable, Mapping, Sequence
 from typing import cast, override
 
-import musicbrainzngs  # pyright: ignore[reportMissingModuleSource]
+import musicbrainzngs
 from ..info import AbstractInfo
 from ..types import DiscInfo, TrackInfo
 from .. import config

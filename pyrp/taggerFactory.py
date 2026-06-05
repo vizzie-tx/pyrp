@@ -1,11 +1,12 @@
 import random
-from typing import Any, List, Optional, Type
+from typing import List, Optional, Type
 from . import config
 from .tagger import AbstractTagger
-from . import taggers  # Ensure modules are loaded
+from .types import DiscInfo
+from . import taggers  # Ensure modules are loaded  # noqa: F401  # pyright: ignore[reportUnusedImport]
 
 
-def taggerFactory(cfg: config.Config, info: Any, extension: Optional[str] = None) -> Optional[AbstractTagger]:
+def taggerFactory(cfg: config.Config, info: DiscInfo, extension: Optional[str] = None) -> Optional[AbstractTagger]:
     # Check config for specific implementation
     target = cfg.get_module_target("Tagger")
     

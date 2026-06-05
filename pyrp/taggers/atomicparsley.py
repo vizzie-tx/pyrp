@@ -4,7 +4,7 @@ from ..tagger import AbstractTagger
 from .. import command
 from .. import config
 from ..types import DiscInfo
-from typing import Optional, Tuple
+from typing import Optional, Tuple, override
 
 _ARGLIST: command.CmdArgs = [
     ("EncTemplate", None, "{}"),
@@ -25,7 +25,7 @@ class AtomicParsleyTagger(AbstractTagger):
         super().__init__(cfg, info)
         self._command: Optional[str] = "AtomicParsley"
         self._arglist: Optional[command.CmdArgs] = _ARGLIST
-        self._extensions = ["m4a", "mp4", "m4b"]
+        self._extensions: list[str] = ["m4a", "mp4", "m4b"]
         self._last_progress: Optional[Tuple[int, str]] = None
 
     def update_progress(self, track: int, line: str) -> Optional[str]:
@@ -39,5 +39,6 @@ class AtomicParsleyTagger(AbstractTagger):
             return f"Tag progress (track {track}): {progress[1]}%"
         return None
 
+    @override
     def process_output_line(self, track: int, line: str) -> Optional[str]:
         return self.update_progress(track, line)

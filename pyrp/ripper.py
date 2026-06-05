@@ -45,6 +45,7 @@ class AbstractRipper(command.Command):
     def output_path(self, track: Optional[int] = None) -> Optional[str]:
         return self._output_path_from_template(self._cfg.get("WavTemplate"), track)
 
+    @override
     def run_track(
         self,
         track: TrackInfo,

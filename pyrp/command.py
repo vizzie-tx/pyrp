@@ -85,6 +85,13 @@ class Command:
             print(f"Creating directory: {target_dir}")
             os.makedirs(target_dir, exist_ok=True)
 
+    def run_track(
+        self,
+        track: TrackInfo,  # pyright: ignore[reportUnusedParameter]
+        emit_progress: Optional[Callable[[ProgressEvent], None]] = None,  # pyright: ignore[reportUnusedParameter]
+    ) -> CommandResult:
+        ...
+    
     def execute(
         self,
         track: Optional[int] = None,

@@ -1,13 +1,17 @@
 import os
 from dataclasses import dataclass
-from typing import Any, Callable, Optional, override
+from typing import Callable, Optional, override
+
+from pyrp.encoder import AbstractEncoder
+from pyrp.ripper import AbstractRipper
+from pyrp.tagger import AbstractTagger
 
 from . import command
 from . import config
 from . import verifierFactory
 from .progress import ProgressEvent
 from .types import DiscInfo, TrackInfo
-from .verifier import VerificationResult
+from .verifier import AbstractVerifier, VerificationResult
 
 
 @dataclass(frozen=True)
@@ -40,26 +44,26 @@ class TrackPhase:
 
 
 class BackendPhase(TrackPhase):
-    def __init__(self, stage: str, backend: Any):
+    def __init__(self, stage: str, backend: command.Command):
         self.stage: str = stage
-        self.backend: Any = backend
+        self.backend: command.Command = backend
 
     @override
     def run(
         self,
-        track: Any,
+        track: TrackInfo,
         emit_progress: Optional[Callable[[ProgressEvent], None]] = None,
     ) -> command.CommandResult:
         return self.backend.run_track(track, emit_progress=emit_progress)
 
 
 class EncodePhase(BackendPhase):
-    def __init__(self, backend: Any):
+    def __init__(self, backend: AbstractEncoder):
         super().__init__("encode", backend)
 
 
 class TagPhase(BackendPhase):
-    def __init__(self, backend: Any):
+    def __init__(self, backend: AbstractTagger):
         super().__init__("tag", backend)
 
 
@@ -68,7 +72,7 @@ class RipPhase(BackendPhase):
         self,
         cfg: config.Config,
         disc_info: DiscInfo,
-        backend: Any,
+        backend: AbstractRipper,
         emit_progress: Callable[[ProgressEvent], None],
     ):
         super().__init__("rip", backend)
@@ -77,7 +81,7 @@ class RipPhase(BackendPhase):
         self._verify_rips: bool = self._config_enabled("VerifyRips")
         self._reuse_verified_wavs: bool = self._config_enabled("ReuseVerifiedWavs")
         self._require_verified_rips: bool = self._config_enabled("RequireVerifiedRips")
-        self._verifier: Any = None
+        self._verifier: AbstractVerifier | None = None
         self._reused_verified_tracks: set[int] = set()
 
         if self._verify_rips:
@@ -136,7 +140,10 @@ class RipPhase(BackendPhase):
             )
         )
         try:
-            result = self._verifier.verify(wav_path, track)
+            if self._verifier:
+                result = self._verifier.verify(wav_path, track)
+            else:
+                result = VerificationResult("unsupported", message="No verifier found")
         except Exception as e:
             result = VerificationResult("error", message=str(e))
 

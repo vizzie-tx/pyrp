@@ -1,11 +1,12 @@
 import random
-from typing import Any, List, Optional, Type
+from typing import List, Optional, Type
 from . import config
 from .ripper import AbstractRipper
-from . import rippers  # Ensure modules are loaded
+from .types import DiscInfo
+from . import rippers  # Ensure modules are loaded  # noqa: F401  # pyright: ignore[reportUnusedImport]
 
 
-def ripperFactory(cfg: config.Config, info: Any) -> Optional[AbstractRipper]:
+def ripperFactory(cfg: config.Config, info: DiscInfo) -> Optional[AbstractRipper]:
     # Check config for specific implementation
     target = cfg.get_module_target("Ripper")
     

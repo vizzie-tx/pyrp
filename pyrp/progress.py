@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from queue import Empty, Queue
 from threading import Lock
 from time import monotonic
-from typing import Dict, Iterable, Optional, TextIO, Tuple
+from typing import Collection, Dict, Iterable, Optional, TextIO, Tuple, override
 
 
 TaskId = Tuple[str, int, Optional[str]]
@@ -83,11 +83,11 @@ class _TaskState:
 
 class ProgressTracker:
     def __init__(self) -> None:
-        self._lock = Lock()
-        self._artist = ""
-        self._album = ""
-        self._total_tracks = 0
-        self._running = False
+        self._lock: Lock = Lock()
+        self._artist: str = ""
+        self._album: str = ""
+        self._total_tracks: int = 0
+        self._running: bool = False
         self._tasks: Dict[TaskId, _TaskState] = {}
 
     def apply(self, event: ProgressEvent) -> ProgressSnapshot:
@@ -154,27 +154,29 @@ class ProgressTracker:
 
 
 class ProgressRenderer:
-    def start(self, snapshot: ProgressSnapshot) -> None:
+    def start(self, snapshot: ProgressSnapshot) -> None:  # pyright: ignore[reportUnusedParameter]
         pass
 
-    def update(self, snapshot: ProgressSnapshot, event: ProgressEvent) -> None:
+    def update(self, snapshot: ProgressSnapshot, event: ProgressEvent) -> None:  # pyright: ignore[reportUnusedParameter]
         pass
 
-    def finish(self, snapshot: ProgressSnapshot) -> None:
+    def finish(self, snapshot: ProgressSnapshot) -> None:  # pyright: ignore[reportUnusedParameter]
         pass
 
 
 class ConsoleProgressRenderer(ProgressRenderer):
-    _STAGES = ("rip", "encode", "tag")
+    _STAGES: Collection[str] = ("rip", "encode", "tag")
 
     def __init__(self, stream: TextIO = sys.stdout) -> None:
-        self._stream = stream
-        self._interactive = stream.isatty()
-        self._line_active = False
+        self._stream: TextIO = stream
+        self._interactive: bool = stream.isatty()
+        self._line_active: bool = False
 
+    @override
     def start(self, snapshot: ProgressSnapshot) -> None:
         print(f"Album: {snapshot.artist} - {snapshot.album}", file=self._stream)
 
+    @override
     def update(self, snapshot: ProgressSnapshot, event: ProgressEvent) -> None:
         if event.track is None:
             return
@@ -185,18 +187,19 @@ class ConsoleProgressRenderer(ProgressRenderer):
 
         self._write_interactive(line)
         if self._event_finishes_task(event):
-            self._stream.write("\n")
+            _ = self._stream.write("\n")
             self._stream.flush()
             self._line_active = False
 
+    @override
     def finish(self, snapshot: ProgressSnapshot) -> None:
         if self._interactive and self._line_active:
-            self._stream.write("\n")
+            _ = self._stream.write("\n")
             self._line_active = False
         print("\nPipeline Finished.", file=self._stream)
 
     def _write_interactive(self, line: str) -> None:
-        self._stream.write(f"\r\x1b[K{line}")
+        _ = self._stream.write(f"\r\x1b[K{line}")
         self._stream.flush()
         self._line_active = True
 
@@ -205,6 +208,7 @@ class ConsoleProgressRenderer(ProgressRenderer):
 
     def _format_track(self, snapshot: ProgressSnapshot, track: int) -> str:
         parts = [f"Track {track:02d}"]
+        stage: str
         for stage in self._STAGES:
             task = snapshot.tasks.get(task_id(stage, track))
             if stage == "rip":

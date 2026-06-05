@@ -6,7 +6,7 @@ from ..encoder import AbstractEncoder
 from .. import command
 from .. import config
 from ..types import DiscInfo
-from typing import Optional, Tuple
+from typing import Optional, Tuple, override
 
 _ARGLIST: command.CmdArgs = [
     ("Bitrate", "Bitrate", ["-b", "{}"]),
@@ -38,5 +38,6 @@ class FdkEncoder(AbstractEncoder):
             return f"Encode progress (track {track}): {progress[1]}%"
         return None
 
+    @override
     def process_output_line(self, track: int, line: str) -> Optional[str]:
         return self.update_progress(track, line)

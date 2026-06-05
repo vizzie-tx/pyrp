@@ -2,11 +2,11 @@
 # -*- coding: utf-8 -*-
 # tagger.py
 
-from typing import Any, Callable, List, Optional
+from typing import Callable, List, Optional, override
 from . import command
 from . import config
 from .progress import ProgressEvent
-from .types import DiscInfo
+from .types import DiscInfo, TrackInfo
 
 
 class AbstractTagger(command.Command):
@@ -25,9 +25,10 @@ class AbstractTagger(command.Command):
     def is_compatible(self, extension: str) -> bool:
         return extension.lower() in [e.lower() for e in self._extensions]
 
+    @override
     def run_track(
         self,
-        track,
+        track: TrackInfo,
         emit_progress: Optional[Callable[[ProgressEvent], None]] = None,
     ) -> command.CommandResult:
         return self.execute(
