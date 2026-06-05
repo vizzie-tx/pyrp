@@ -1,14 +1,15 @@
-from typing import Any
+from typing import override
 
 from .. import config
 from ..verifier import AbstractVerifier, VerificationResult
-
+from ..types import DiscInfo, TrackInfo
 
 class StubVerifier(AbstractVerifier):
-    def __init__(self, cfg: config.Config, info: Any):
+    def __init__(self, cfg: config.Config, info: DiscInfo):
         super().__init__(cfg, info)
 
-    def verify(self, wav_path: str, track: Any) -> VerificationResult:
+    @override
+    def verify(self, wav_path: str, track: TrackInfo) -> VerificationResult:
         number = getattr(track, "number", track)
         key = f"Verifier.Stub.Track{number}.Status"
         status = str(self._cfg.get(key)) if key in self._cfg else "unsupported"

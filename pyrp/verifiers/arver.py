@@ -2,18 +2,19 @@ import os
 import re
 import shlex
 import subprocess
-from typing import Any, Iterable, Optional
+from typing import Any, Iterable, Optional, override
 
 from .. import command
 from .. import config
 from ..verifier import AbstractVerifier, VerificationResult
-
+from ..types import DiscInfo, TrackInfo
 
 class ARverVerifier(AbstractVerifier):
-    def __init__(self, cfg: config.Config, info: Any):
+    def __init__(self, cfg: config.Config, info: DiscInfo):
         super().__init__(cfg, info)
 
-    def verify(self, wav_path: str, track: Any) -> VerificationResult:
+    @override
+    def verify(self, wav_path: str, track: TrackInfo) -> VerificationResult:
         if not os.path.exists(wav_path):
             return VerificationResult("not_found", message="WAV file does not exist")
 

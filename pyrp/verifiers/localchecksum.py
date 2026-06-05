@@ -2,11 +2,11 @@ import hashlib
 import json
 import os
 import wave
-from typing import Any, Optional
+from typing import Optional, override
 
 from .. import config
 from ..verifier import AbstractVerifier, VerificationResult
-
+from ..types import DiscInfo, TrackInfo
 
 class LocalChecksumVerifier(AbstractVerifier):
     """
@@ -16,10 +16,11 @@ class LocalChecksumVerifier(AbstractVerifier):
     checksum. It does not prove the rip matches an external database.
     """
 
-    def __init__(self, cfg: config.Config, info: Any):
+    def __init__(self, cfg: config.Config, info: DiscInfo):
         super().__init__(cfg, info)
 
-    def verify(self, wav_path: str, track: Any) -> VerificationResult:
+    @override
+    def verify(self, wav_path: str, track: TrackInfo) -> VerificationResult:
         if not os.path.exists(wav_path):
             return VerificationResult("not_found", message="WAV file does not exist")
         if not self._is_cd_quality_wav(wav_path):

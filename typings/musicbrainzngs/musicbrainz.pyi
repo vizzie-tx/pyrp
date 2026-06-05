@@ -81,6 +81,8 @@ class NetworkError(WebServiceError):
 
 class ResponseError(WebServiceError):
      """Bad response sent by the MB server."""
+     message: str
+     cause: str | Null
      ...
 
 
